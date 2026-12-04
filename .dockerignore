@@ -1,0 +1,14 @@
+# Keep local config and state out of the image. config.yaml holds the password
+# hash and the Suwayomi login, and the database and downloads cache are
+# runtime state.
+config.yaml
+*.db
+*.db-wal
+*.db-shm
+downloads/
+dist/
+
+# gen/ holds generated Go code the build needs, so it is not ignored here.
+.git/
+.jj/
+.DS_Store

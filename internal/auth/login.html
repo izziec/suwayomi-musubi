@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Musubi</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f6f7;
+      --card: #ffffff;
+      --border: #e2e2e6;
+      --text: #18181b;
+      --muted: #71717a;
+      --input-bg: #ffffff;
+      --accent: #18181b;
+      --accent-text: #ffffff;
+      --accent-hover: #27272a;
+      --ring: #3b82f6;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-text: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0c0e;
+        --card: #16161a;
+        --border: #2a2a32;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --input-bg: #111114;
+        --accent: #f4f4f5;
+        --accent-text: #18181b;
+        --accent-hover: #e4e4e7;
+        --ring: #60a5fa;
+        --err-bg: #2a1215;
+        --err-border: #7f1d1d;
+        --err-text: #fca5a5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      width: 100%;
+      max-width: 22.5rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.375rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .error {
+      margin: 0 0 1rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
+      font-size: 0.875rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+    input {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--ring);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+    }
+    button {
+      width: 100%;
+      margin-top: 0.25rem;
+      padding: 0.7rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Musubi</h1>
+    <p class="subtitle">Sign in to connect</p>
+    {{if .InvalidCredentials}}
+    <p class="error" role="alert">Invalid username or password</p>
+    {{end}}
+    <form method="post" action="/auth/authorize">
+      <input type="hidden" name="flow" value="{{.Flow}}">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

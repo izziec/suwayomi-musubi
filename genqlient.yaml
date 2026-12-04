@@ -1,0 +1,15 @@
+schema: internal/suwayomi/schema.graphqls
+operations:
+  - internal/suwayomi/operations.graphql
+generated: internal/suwayomi/generated.go
+package: suwayomi
+optional: pointer
+bindings:
+  LongString:
+    type: string
+  Cursor:
+    type: string
+  Duration:
+    type: string
+  Upload:
+    type: string

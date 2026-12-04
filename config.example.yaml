@@ -1,0 +1,62 @@
+# Example suwayomi-musubi config, showing every setting.
+#
+# For the usual username-and-password sign-in, run
+# `suwayomi-musubi init-config` instead: it asks a few questions and writes a
+# ready-to-use config. This example is set up for sign-in through an OpenID
+# Connect provider, with the password-mode settings shown commented out.
+
+server:
+  # Address and port to listen on.
+  host: 0.0.0.0
+  port: 8080
+  # The address the app uses to reach the connector, exactly as typed into the
+  # app. Sign-in redirects are built from it. No trailing slash.
+  public_url: https://musubi.example.com
+
+suwayomi:
+  # Suwayomi's address, as seen from the connector.
+  url: http://suwayomi:4567
+  # Only needed when Suwayomi uses basic auth. Set both or neither.
+  username: ""
+  password: ""
+  # Source languages to offer, such as [en] or [en, pt-BR]. "en" also matches
+  # en-US and other regional variants. Empty offers every language.
+  languages: [en]
+  # Serve Suwayomi's own web UI at /, behind the connector's sign-in.
+  proxy_ui: false
+
+database:
+  # The connector's SQLite file. Offline chapter archives go in a downloads/
+  # folder next to it.
+  path: /data/connector.db
+
+auth:
+  # How you sign in:
+  #   oidc      through an OpenID Connect provider, set up in the oidc block
+  #             below. This is the default if mode is left out.
+  #   password  on the connector's own sign-in page, checked against username
+  #             and password_hash below.
+  mode: oidc
+
+  # A stable ID for your library. Use any random string. Changing it later
+  # makes every app delete its local copy and sync from scratch.
+  user_id: CHANGE_ME
+
+  # Where sign-in may send you back to. Keep the Musubi app's URI.
+  redirect_uris:
+    - musubi://auth/callback
+
+  # For mode: password, uncomment these and delete the oidc block. The
+  # username isn't case-sensitive. Generate the argon2id password_hash with
+  # `suwayomi-musubi init-config`.
+  # username: admin
+  # password_hash: CHANGE_ME
+
+  # For mode: oidc. Register <public_url>/auth/callback as a redirect URI with
+  # your provider.
+  oidc:
+    issuer: https://auth.example.com
+    client_id: CHANGE_ME
+    client_secret: CHANGE_ME
+    # If set, only members of at least one of these groups can sign in.
+    allowed_groups: []

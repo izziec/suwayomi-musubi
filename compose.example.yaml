@@ -1,0 +1,43 @@
+# Runs suwayomi-musubi with Docker Compose:
+#
+#   docker compose -f compose.example.yaml up -d --build
+#
+# Create ./config.yaml first. You can run `./suwayomi-musubi init-config` with
+# the binary, copy config.example.yaml and fill it in, or use the image itself:
+#
+#   docker compose -f compose.example.yaml build
+#   docker run --rm -it -v "$PWD:/out" --entrypoint /usr/local/bin/suwayomi-musubi \
+#     suwayomi-musubi:local init-config -config /out/config.yaml
+#
+# Either way, set database.path to /data/connector.db so the database and the
+# offline chapter cache are kept in the connector-data volume.
+
+services:
+  suwayomi-musubi:
+    build: .
+    image: suwayomi-musubi:local
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config.yaml:/etc/musubi/config.yaml:ro
+      - connector-data:/data
+
+volumes:
+  connector-data:
+
+# If you don't run Suwayomi yet, uncomment this to run it alongside the
+# connector, and set suwayomi.url to http://suwayomi:4567 in config.yaml. If
+# you enable basic auth in Suwayomi's settings, put the same username and
+# password in the connector's config.
+#
+#  suwayomi:
+#    image: ghcr.io/suwayomi/suwayomi-server:latest
+#    restart: unless-stopped
+#    ports:
+#      - "4567:4567"
+#    volumes:
+#      - suwayomi-home:/home/suwayomi/.local/share/Suwayomi
+#
+# volumes:
+#   suwayomi-home:

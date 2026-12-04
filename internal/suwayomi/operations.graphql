@@ -1,0 +1,388 @@
+query AboutServer {
+  aboutServer {
+    name
+    version
+  }
+}
+
+fragment MangaFields on MangaType {
+  id
+  title
+  description
+  author
+  artist
+  genre
+  status
+  thumbnailUrl
+  thumbnailUrlLastFetched
+  lastFetchedAt
+  realUrl
+  sourceId
+  inLibrary
+  inLibraryAt
+  categories {
+    nodes {
+      id
+    }
+  }
+}
+
+fragment ChapterFields on ChapterType {
+  id
+  mangaId
+  name
+  chapterNumber
+  sourceOrder
+  uploadDate
+  fetchedAt
+  scanlator
+  realUrl
+  isRead
+  isBookmarked
+  lastPageRead
+  lastReadAt
+}
+
+fragment MangaSummary on MangaType {
+  id
+  title
+  thumbnailUrl
+  thumbnailUrlLastFetched
+  lastFetchedAt
+}
+
+fragment CategoryFields on CategoryType {
+  id
+  name
+  order
+  isDefaultCategory
+}
+
+fragment RefreshStatus on LibraryUpdateStatus {
+  jobsInfo {
+    isRunning
+    finishedJobs
+    totalJobs
+  }
+}
+
+# The library scan reads series and chapters separately: one flat chapter query
+# is cheaper for Suwayomi than chapters nested under each series.
+query LibrarySeries($first: Int!, $after: Int!) {
+  mangas(
+    condition: { inLibrary: true }
+    filter: { id: { greaterThan: $after } }
+    order: [{ by: ID }]
+    first: $first
+  ) {
+    nodes {
+      ...MangaFields
+    }
+  }
+}
+
+query LibraryChapters($first: Int!, $after: Int!) {
+  chapters(
+    filter: { inLibrary: { equalTo: true }, id: { greaterThan: $after } }
+    order: [{ by: ID }]
+    first: $first
+  ) {
+    nodes {
+      ...ChapterFields
+    }
+  }
+}
+
+query SeriesDetails($id: Int!) {
+  manga(id: $id) {
+    ...MangaFields
+    initialized
+    chaptersLastFetchedAt
+  }
+  chapters(condition: { mangaId: $id }, order: [{ by: SOURCE_ORDER, byType: DESC }]) {
+    nodes {
+      ...ChapterFields
+    }
+  }
+}
+
+mutation FetchSeries($id: Int!, $fetchManga: Boolean!, $fetchChapters: Boolean!) {
+  fetchMangaAndChapters(input: { id: $id, fetchManga: $fetchManga, fetchChapters: $fetchChapters }) {
+    clientMutationId
+  }
+}
+
+query ChapterDetails($id: Int!) {
+  chapter(id: $id) {
+    ...ChapterFields
+  }
+}
+
+query SeriesChapters($mangaId: Int!) {
+  manga(id: $mangaId) {
+    id
+  }
+  chapters(condition: { mangaId: $mangaId }, order: [{ by: SOURCE_ORDER, byType: DESC }]) {
+    nodes {
+      ...ChapterFields
+    }
+  }
+}
+
+mutation SetInLibrary($id: Int!, $inLibrary: Boolean!) {
+  updateManga(input: { id: $id, patch: { inLibrary: $inLibrary } }) {
+    clientMutationId
+  }
+}
+
+query Categories {
+  categories(order: [{ by: ORDER }, { by: ID }]) {
+    nodes {
+      ...CategoryFields
+    }
+  }
+}
+
+mutation AddToCategory($ids: [Int!]!, $category: Int!) {
+  updateMangasCategories(input: { ids: $ids, patch: { addToCategories: [$category] } }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveFromCategory($ids: [Int!]!, $category: Int!) {
+  updateMangasCategories(input: { ids: $ids, patch: { removeFromCategories: [$category] } }) {
+    clientMutationId
+  }
+}
+
+mutation CreateCategory($name: String!) {
+  createCategory(input: { name: $name }) {
+    clientMutationId
+  }
+}
+
+mutation RenameCategory($id: Int!, $name: String!) {
+  updateCategory(input: { id: $id, patch: { name: $name } }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteCategory($id: Int!) {
+  deleteCategory(input: { categoryId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation MoveCategory($id: Int!, $position: Int!) {
+  updateCategoryOrder(input: { id: $id, position: $position }) {
+    clientMutationId
+  }
+}
+
+mutation FetchChapterPages($chapterId: Int!) {
+  fetchChapterPages(input: { chapterId: $chapterId }) {
+    pages
+  }
+}
+
+query ExistingChapters($ids: [Int!]!) {
+  chapters(filter: { id: { in: $ids } }) {
+    nodes {
+      id
+    }
+  }
+}
+
+mutation SetProgress($id: Int!, $lastPageRead: Int!) {
+  updateChapter(input: { id: $id, patch: { lastPageRead: $lastPageRead } }) {
+    chapter {
+      ...ChapterFields
+    }
+  }
+}
+
+mutation SetRead($ids: [Int!]!) {
+  updateChapters(input: { ids: $ids, patch: { isRead: true } }) {
+    chapters {
+      ...ChapterFields
+    }
+  }
+}
+
+# Flipping isRead alone keeps lastPageRead, so an unread chapter would resume
+# mid-way. Reset progress in the same patch.
+mutation SetUnread($ids: [Int!]!) {
+  updateChapters(input: { ids: $ids, patch: { isRead: false, lastPageRead: 0 } }) {
+    chapters {
+      ...ChapterFields
+    }
+  }
+}
+
+mutation SetBookmarked($ids: [Int!]!, $isBookmarked: Boolean!) {
+  updateChapters(input: { ids: $ids, patch: { isBookmarked: $isBookmarked } }) {
+    chapters {
+      ...ChapterFields
+    }
+  }
+}
+
+fragment HistoryFields on ChapterType {
+  id
+  name
+  lastReadAt
+  manga {
+    ...MangaSummary
+  }
+}
+
+query History($first: Int!) {
+  chapters(
+    filter: { lastReadAt: { greaterThan: "0" } }
+    order: [{ by: LAST_READ_AT, byType: DESC }, { by: ID, byType: DESC }]
+    first: $first
+  ) {
+    pageInfo {
+      hasNextPage
+    }
+    nodes {
+      ...HistoryFields
+    }
+  }
+}
+
+# The page after the entry read at $before with ID $beforeId. Seeking by the sort
+# key keeps pages from overlapping when entries are read in between.
+#
+# Suwayomi ORs each "or" entry onto the fields beside it, so the seek condition
+# sits in its own "and" entry to keep it apart from the lastReadAt check.
+query HistoryAfter($first: Int!, $before: LongString!, $beforeId: Int!) {
+  chapters(
+    filter: {
+      lastReadAt: { greaterThan: "0" }
+      and: [
+        {
+          lastReadAt: { lessThan: $before }
+          or: [{ lastReadAt: { equalTo: $before }, id: { lessThan: $beforeId } }]
+        }
+      ]
+    }
+    order: [{ by: LAST_READ_AT, byType: DESC }, { by: ID, byType: DESC }]
+    first: $first
+  ) {
+    pageInfo {
+      hasNextPage
+    }
+    nodes {
+      ...HistoryFields
+    }
+  }
+}
+
+query RefreshState {
+  libraryUpdateStatus {
+    ...RefreshStatus
+  }
+}
+
+mutation UpdateLibrary {
+  updateLibrary(input: {}) {
+    clientMutationId
+  }
+}
+
+query Sources {
+  sources {
+    nodes {
+      id
+      name
+      displayName
+      iconUrl
+      lang
+      supportsLatest
+    }
+  }
+}
+
+query SourceFilters($id: LongString!) {
+  source(id: $id) {
+    id
+    filters {
+      __typename
+      ... on HeaderFilter {
+        name
+      }
+      ... on CheckBoxFilter {
+        name
+        checkBoxDefault: default
+      }
+      ... on TriStateFilter {
+        name
+        triStateDefault: default
+      }
+      ... on TextFilter {
+        name
+        textDefault: default
+      }
+      ... on SelectFilter {
+        name
+        values
+        selectDefault: default
+      }
+      ... on SortFilter {
+        name
+        values
+        sortDefault: default {
+          index
+          ascending
+        }
+      }
+      ... on GroupFilter {
+        name
+        filters {
+          __typename
+          ... on CheckBoxFilter {
+            name
+            checkBoxDefault: default
+          }
+          ... on TriStateFilter {
+            name
+            triStateDefault: default
+          }
+          ... on TextFilter {
+            name
+            textDefault: default
+          }
+          ... on SelectFilter {
+            name
+            values
+            selectDefault: default
+          }
+          ... on SortFilter {
+            name
+            values
+            sortDefault: default {
+              index
+              ascending
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation FetchSourceManga(
+  $source: LongString!
+  $kind: FetchSourceMangaType!
+  $page: Int!
+  $query: String
+  $filters: [FilterChangeInput!]
+) {
+  fetchSourceManga(input: { source: $source, type: $kind, page: $page, query: $query, filters: $filters }) {
+    hasNextPage
+    mangas {
+      ...MangaSummary
+    }
+  }
+}

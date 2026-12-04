@@ -1,0 +1,19 @@
+# Local config and state. config.yaml holds the password hash and the Suwayomi
+# address and login, so it must never be committed.
+config.yaml
+*.db
+*.db-wal
+*.db-shm
+/data/
+/downloads/
+.env
+.env.*
+credentials*.json
+
+# Build output
+/suwayomi-musubi
+/dist/
+coverage.out
+
+# Editors and macOS
+.DS_Store
